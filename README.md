@@ -17,6 +17,8 @@ This Chaotic Minds Gaming (CMG) module extends [CMG Core](https://github.com/Cha
 
 - `src/message.js`: immutable schema-v1 public message envelope and pure relay policy. It validates scope, origin, channel type, provider tribe ID, content, allowlists, loop history and a two-hop ceiling. It does not send messages.
 - `src/core-event.js`: normalizes Core's documented `game.event.received` outbox wrapper for `chat.global` and `chat.tribe`. It preserves the Core record/event IDs, timestamp, correlation ID, cluster/grid/server scope and an immutable copy of the provider payload.
+- `src/delivery.js`: pure delivery policy for relayed messages. It builds a length-prefixed idempotency key from the message and destination, and classifies a failed attempt as permanent or retryable — transport errors, 408, 425, 429 and 5xx retry with exponential backoff capped at five attempts and 60 seconds, honouring `Retry-After`. It returns the decision and delay; it does not send or sleep.
+- `src/core-outbox-client.js`: server-scoped Core outbox client for `chat.global` and `chat.tribe` only. It claims one event per request with a 15–300 second lease, validates event and lease IDs as UUIDs and checks the returned server scope, acknowledges explicitly, and enforces a bounded request timeout. It does not poll or retry on its own.
 
 Core's published contract defines the outbox wrapper and normalized event types, but does not define a canonical inner chat payload, player display identity, or Connect destination/origin channel mapping. The adapter therefore preserves the inner payload as opaque JSON and does not fabricate message content, author identity, or channel routing.
 
